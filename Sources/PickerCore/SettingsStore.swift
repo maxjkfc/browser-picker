@@ -5,10 +5,13 @@ public struct Settings: Codable, Equatable {
     public var rules: [String: Choice]
     /// bundle identifiers that must not appear in the picker
     public var hidden: [String]
+    /// whether picks are recorded and repeated picks start opening links automatically
+    public var learning: Bool
 
-    public init(rules: [String: Choice] = [:], hidden: [String] = []) {
+    public init(rules: [String: Choice] = [:], hidden: [String] = [], learning: Bool = true) {
         self.rules = rules
         self.hidden = hidden
+        self.learning = learning
     }
 
     // Tolerate hand-edited files that omit a key.
@@ -16,6 +19,7 @@ public struct Settings: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         rules = try c.decodeIfPresent([String: Choice].self, forKey: .rules) ?? [:]
         hidden = try c.decodeIfPresent([String].self, forKey: .hidden) ?? []
+        learning = try c.decodeIfPresent(Bool.self, forKey: .learning) ?? true
     }
 }
 

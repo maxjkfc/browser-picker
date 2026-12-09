@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var receivedURL = false
     private var launched = false
     private var store: SettingsStore?
+    private var history: HistoryStore?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -16,6 +17,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             // Rules stay untouched on disk; this run works without rules and cannot remember.
             alert("無法讀取設定檔", "\(SettingsStore.defaultFileURL.path)\n\n\(error)")
+        }
+        do {
+            history = try HistoryStore(fileURL: HistoryStore.defaultFileURL)
+        } catch {
+            alert("無法讀取學習紀錄", "\(HistoryStore.defaultFileURL.path)\n\n\(error)\n\n本次啟動將停用學習，不會覆寫原檔。")
         }
         launched = true
         settingsWindow.onClose = { [self] in
@@ -59,18 +65,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let host = HostKey.key(for: url)
         let (entries, warnings) = Browsers.entries(hidden: store?.settings.hidden ?? [])
 
-        if let host, let choice = store?.choice(for: host),
-           let entry = entries.first(where: { $0.choice == choice }) {
-            launch(url, with: entry, done: done)
-            return
+        let forcePicker = NSEvent.modifierFlags.contains(.shift)
+        if !forcePicker, let host {
+            if let choice = store?.choice(for: host),
+               let entry = entries.first(where: { $0.choice == choice }) {
+                launch(url, with: entry, done: done)
+                return
+            }
+            if store?.settings.learning == true,
+               let choice = history?.learnedChoice(for: host),
+               let entry = entries.first(where: { $0.choice == choice }) {
+                launch(url, with: entry, done: done)
+                return
+            }
         }
         guard !entries.isEmpty else {
             alert("找不到可用的瀏覽器", url.absoluteString)
             done()
             return
         }
-        picker.present(url: url, host: host, entries: entries, warnings: warnings) { [self] result in
+        picker.present(url: url, host: host, entries: entries, warnings: warnings,
+                       learning: store?.settings.learning == true && history != nil) { [self] result in
             guard let (entry, remember) = result else { done(); return }
+            if let host, store?.settings.learning == true, let history {
+                do { try history.record(entry.choice, for: host) }
+                catch { alert("無法儲存學習紀錄", error.localizedDescription) }
+            }
             if remember, let host {
                 do { try store?.remember(entry.choice, for: host) }
                 catch { alert("無法儲存規則", "\(error)") }
@@ -89,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func openSettings() {
         // Without a readable settings file there is nothing to edit; the alert already explained why.
         guard let store else { NSApp.terminate(nil); return }
-        settingsWindow.show(store: store)
+        settingsWindow.show(store: store, history: history)
     }
 
     private func alert(_ title: String, _ detail: String) {

@@ -6,14 +6,16 @@ final class PickerModel: ObservableObject {
     let host: String?
     let entries: [Entry]
     let warnings: [String]
+    let learning: Bool
     @Published var selected = 0
     var onChoose: (Entry, Bool) -> Void = { _, _ in }
 
-    init(url: URL, host: String?, entries: [Entry], warnings: [String]) {
+    init(url: URL, host: String?, entries: [Entry], warnings: [String], learning: Bool) {
         self.url = url
         self.host = host
         self.entries = entries
         self.warnings = warnings
+        self.learning = learning
     }
 
     func choose(_ index: Int, remember: Bool) {
@@ -58,6 +60,12 @@ private struct PickerView: View {
                     .foregroundStyle(.tertiary)
                     .padding(.horizontal, 10)
                     .padding(.top, 4)
+            }
+            if model.learning && model.host != nil {
+                Text("學習選擇：至少 3 次且一致率達 80% 時自動開啟；按住 ⇧ 點連結可重選")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
             }
             ForEach(model.warnings, id: \.self) { warning in
                 Text("⚠︎ \(warning)")
@@ -112,9 +120,9 @@ final class PickerController: NSObject, NSWindowDelegate {
     private var activationObserver: NSObjectProtocol?
 
     /// Shows the picker next to the mouse. `completion` gets the chosen entry, or nil if dismissed.
-    func present(url: URL, host: String?, entries: [Entry], warnings: [String],
+    func present(url: URL, host: String?, entries: [Entry], warnings: [String], learning: Bool,
                  completion: @escaping ((entry: Entry, remember: Bool)?) -> Void) {
-        let model = PickerModel(url: url, host: host, entries: entries, warnings: warnings)
+        let model = PickerModel(url: url, host: host, entries: entries, warnings: warnings, learning: learning)
         model.onChoose = { [weak self] entry, remember in self?.end((entry, remember)) }
 
         let panel = PickerPanel(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
