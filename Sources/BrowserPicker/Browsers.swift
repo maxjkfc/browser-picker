@@ -3,6 +3,7 @@ import PickerCore
 
 struct Entry {
     let appURL: URL
+    let appName: String
     let title: String
     let icon: NSImage
     let choice: Choice
@@ -40,11 +41,11 @@ enum Browsers {
             }
             if profiles.count > 1 {
                 for p in profiles {
-                    result.append(Entry(appURL: app.url, title: "\(app.name) — \(p.name)", icon: icon,
-                                        choice: Choice(bundleID: app.id, profileDir: p.dir)))
+                    result.append(Entry(appURL: app.url, appName: app.name, title: "\(app.name) — \(p.name)",
+                                        icon: icon, choice: Choice(bundleID: app.id, profileDir: p.dir)))
                 }
             } else {
-                result.append(Entry(appURL: app.url, title: app.name, icon: icon,
+                result.append(Entry(appURL: app.url, appName: app.name, title: app.name, icon: icon,
                                     choice: Choice(bundleID: app.id)))
             }
         }

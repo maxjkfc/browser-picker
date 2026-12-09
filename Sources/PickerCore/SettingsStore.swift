@@ -40,13 +40,26 @@ public final class SettingsStore {
         }
     }
 
+    /// Exact host first, then `*.parent.domain` patterns from the most to the least specific.
     public func choice(for host: String) -> Choice? {
-        settings.rules[host]
+        if let exact = settings.rules[host] { return exact }
+        var labels = host.split(separator: ".")
+        while labels.count > 1 {
+            labels.removeFirst()
+            if let wildcard = settings.rules["*." + labels.joined(separator: ".")] { return wildcard }
+        }
+        return nil
     }
 
     public func remember(_ choice: Choice, for host: String) throws {
+        try update { $0.rules[host] = choice }
+    }
+
+    /// Applies `transform` to a copy, writes it atomically, and only then adopts it,
+    /// so a failed write leaves memory and disk in agreement.
+    public func update(_ transform: (inout Settings) -> Void) throws {
         var next = settings
-        next.rules[host] = choice
+        transform(&next)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(next)

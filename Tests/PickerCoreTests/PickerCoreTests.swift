@@ -12,6 +12,29 @@ final class PickerCoreTests: XCTestCase {
         XCTAssertNil(HostKey.key(for: URL(string: "mailto:a@b.c")!))
     }
 
+    func testNormalizePattern() {
+        XCTAssertEqual(HostKey.normalize(pattern: "  WWW.GitHub.com "), "github.com")
+        XCTAssertEqual(HostKey.normalize(pattern: "https://Gist.GitHub.com/x?y=1"), "gist.github.com")
+        XCTAssertEqual(HostKey.normalize(pattern: "*.GitHub.com"), "*.github.com")
+        XCTAssertNil(HostKey.normalize(pattern: ""))
+        XCTAssertNil(HostKey.normalize(pattern: "git hub.com"))
+        XCTAssertNil(HostKey.normalize(pattern: "a/b"))
+    }
+
+    func testWildcardRulesPreferExactThenMostSpecific() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = try SettingsStore(fileURL: file)
+        let chrome = Choice(bundleID: "chrome"), brave = Choice(bundleID: "brave"), safari = Choice(bundleID: "safari")
+        try store.update { $0.rules = ["*.example.com": chrome, "*.a.example.com": brave, "x.a.example.com": safari] }
+
+        XCTAssertEqual(store.choice(for: "x.a.example.com"), safari)
+        XCTAssertEqual(store.choice(for: "y.a.example.com"), brave)
+        XCTAssertEqual(store.choice(for: "b.example.com"), chrome)
+        XCTAssertNil(store.choice(for: "example.com"), "a wildcard does not match the bare domain")
+        XCTAssertNil(store.choice(for: "notexample.com"))
+    }
+
     func testProfilesParseOrdersDefaultFirstThenNatural() throws {
         let json = """
         {"profile":{"info_cache":{
