@@ -51,7 +51,8 @@ macOS 小工具：點連結時跳出選單，選要用哪個瀏覽器（Chromium
 profile 清單讀自各瀏覽器的 `Local State`。macOS 會擋下其他 App 讀取這個檔案；
 被擋時選單底部會出現橘色警告，瀏覽器仍可選但不展開 profile。
 到 系統設定 → 隱私權與安全性 → 完整磁碟取用權，加入並開啟 `~/Applications/BrowserPicker.app` 即可。
-目前是 ad-hoc 簽章，每次重新編譯後系統會視為不同的 App，需要重新授權。
+`./build.sh` 會用本機自簽憑證「BrowserPicker Local」簽章（先跑一次 `./create-signing-cert.sh` 建立），授權綁在憑證上，重新編譯後不需重新授權。
+沒有這張憑證時會退回 ad-hoc 簽章，每次編譯都會被系統視為新 App，需要重新授權。
 
 ## 開發
 
