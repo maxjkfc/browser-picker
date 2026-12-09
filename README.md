@@ -23,6 +23,12 @@ macOS 小工具：點連結時跳出選單，選要用哪個瀏覽器（Chromium
 網域以小寫、去掉 `www.` 比對（`www.GitHub.com` → `github.com`）。
 記住的瀏覽器或 profile 已不存在時，會回到選單。
 
+## 設定視窗
+
+不帶連結啟動 BrowserPicker（Spotlight、Raycast、Finder 開啟，或在它執行時再開一次）會出現設定視窗：
+新增、修改、刪除網域規則，以及從選單隱藏不想要的瀏覽器。有效的變更會立即寫入設定檔；
+格式錯誤或網域重複時顯示紅字，該次變更不會寫入。
+
 ## 設定檔
 
 `~/Library/Application Support/BrowserPicker/settings.json`（可手動編輯，壞掉時啟動會跳警告而不是覆蓋）：
@@ -37,14 +43,15 @@ macOS 小工具：點連結時跳出選單，選要用哪個瀏覽器（Chromium
 }
 ```
 
-- `rules`：網域 → 瀏覽器（`profileDir` 只對 Chromium 系有意義）。刪掉一行就是取消記住。
+- `rules`：網域 → 瀏覽器（`profileDir` 只對 Chromium 系有意義）。`*.example.com` 比對所有子網域（不含 `example.com` 本身）；完全相符優先，其次是最具體的萬用字元。
 - `hidden`：不要出現在選單的 bundle id。
 
 ## Chrome / Brave profile
 
 profile 清單讀自各瀏覽器的 `Local State`。macOS 會擋下其他 App 讀取這個檔案；
 被擋時選單底部會出現橘色警告，瀏覽器仍可選但不展開 profile。
-到 系統設定 → 隱私權與安全性 → 檔案與檔案夾（或 App 資料）允許 BrowserPicker 後即可。
+到 系統設定 → 隱私權與安全性 → 完整磁碟取用權，加入並開啟 `~/Applications/BrowserPicker.app` 即可。
+目前是 ad-hoc 簽章，每次重新編譯後系統會視為不同的 App，需要重新授權。
 
 ## 開發
 
