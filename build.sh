@@ -14,6 +14,8 @@ APP=build/BrowserPicker.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$(swift build -c release --show-bin-path)/BrowserPicker" "$APP/Contents/MacOS/"
+mkdir -p "$APP/Contents/Resources"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
