@@ -3,6 +3,7 @@ import PickerCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let picker = PickerController()
+    private let settingsWindow = SettingsWindowController()
     private var queue: [URL] = []
     private var busy = false
     private var receivedURL = false
@@ -17,14 +18,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert("無法讀取設定檔", "\(SettingsStore.defaultFileURL.path)\n\n\(error)")
         }
         launched = true
+        settingsWindow.onClose = { [self] in
+            if busy || !queue.isEmpty { NSApp.setActivationPolicy(.accessory) } else { NSApp.terminate(nil) }
+        }
         // On a cold start the URL event can arrive before this point; it was queued, so run it now.
         if !queue.isEmpty { drain() }
         // Opened by hand rather than by a link: the URL event arrives right after launch.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
             guard !receivedURL else { return }
-            showUsage()
-            NSApp.terminate(nil)
+            openSettings()
         }
+    }
+
+    /// Launching the app again while it runs (Spotlight, Raycast, Finder) opens the settings.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -35,7 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func drain() {
         guard !busy else { return }
-        guard !queue.isEmpty else { NSApp.terminate(nil); return }
+        guard !queue.isEmpty else {
+            if !settingsWindow.isOpen { NSApp.terminate(nil) }
+            return
+        }
         busy = true
         handle(queue.removeFirst()) { [self] in
             busy = false
@@ -74,21 +86,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func showUsage() {
-        let alert = NSAlert()
-        alert.messageText = "BrowserPicker"
-        alert.informativeText = "請在 系統設定 → 桌面與 Dock → 預設網頁瀏覽器 選擇 BrowserPicker，之後點連結就會跳出選單。\n\n設定檔：\(SettingsStore.defaultFileURL.path)"
-        alert.addButton(withTitle: "好")
-        alert.addButton(withTitle: "在 Finder 顯示設定檔")
-        NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertSecondButtonReturn {
-            let file = SettingsStore.defaultFileURL
-            if FileManager.default.fileExists(atPath: file.path) {
-                NSWorkspace.shared.activateFileViewerSelecting([file])
-            } else {
-                NSWorkspace.shared.open(file.deletingLastPathComponent())
-            }
-        }
+    private func openSettings() {
+        // Without a readable settings file there is nothing to edit; the alert already explained why.
+        guard let store else { NSApp.terminate(nil); return }
+        settingsWindow.show(store: store)
     }
 
     private func alert(_ title: String, _ detail: String) {

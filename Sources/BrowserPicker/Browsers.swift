@@ -3,6 +3,7 @@ import PickerCore
 
 struct Entry {
     let appURL: URL
+    let appName: String
     let title: String
     let icon: NSImage
     let choice: Choice
@@ -36,15 +37,15 @@ enum Browsers {
             } catch {
                 // The browser is still listed, just without per-profile entries.
                 FileHandle.standardError.write(Data("profiles for \(app.id): \(error)\n".utf8))
-                warnings.append("\(app.name)：無法讀取設定檔清單（\(error.localizedDescription)）")
+                warnings.append("\(app.name)：讀不到 profile 清單（需在隱私權設定允許）")
             }
             if profiles.count > 1 {
                 for p in profiles {
-                    result.append(Entry(appURL: app.url, title: "\(app.name) — \(p.name)", icon: icon,
-                                        choice: Choice(bundleID: app.id, profileDir: p.dir)))
+                    result.append(Entry(appURL: app.url, appName: app.name, title: "\(app.name) — \(p.name)",
+                                        icon: icon, choice: Choice(bundleID: app.id, profileDir: p.dir)))
                 }
             } else {
-                result.append(Entry(appURL: app.url, title: app.name, icon: icon,
+                result.append(Entry(appURL: app.url, appName: app.name, title: app.name, icon: icon,
                                     choice: Choice(bundleID: app.id)))
             }
         }

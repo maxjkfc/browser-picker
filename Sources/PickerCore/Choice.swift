@@ -21,4 +21,20 @@ public enum HostKey {
         if host.hasPrefix("www.") { host.removeFirst(4) }
         return host.isEmpty ? nil : host
     }
+
+    /// Normalises a rule typed by the user: accepts a pasted URL, lowercases, drops `www.`,
+    /// keeps an optional leading `*.` (subdomain wildcard). Returns nil if it is not a hostname.
+    public static func normalize(pattern raw: String) -> String? {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if s.contains("://") {
+            guard let host = URL(string: s)?.host else { return nil }
+            s = host
+        }
+        var wildcard = false
+        if s.hasPrefix("*.") { wildcard = true; s.removeFirst(2) }
+        while s.hasSuffix(".") { s.removeLast() }
+        if s.hasPrefix("www.") { s.removeFirst(4) }
+        guard !s.isEmpty, s.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "." }) else { return nil }
+        return wildcard ? "*." + s : s
+    }
 }
