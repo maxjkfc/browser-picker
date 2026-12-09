@@ -36,7 +36,7 @@ enum Browsers {
             } catch {
                 // The browser is still listed, just without per-profile entries.
                 FileHandle.standardError.write(Data("profiles for \(app.id): \(error)\n".utf8))
-                warnings.append("\(app.name)：無法讀取設定檔清單（\(error.localizedDescription)）")
+                warnings.append("\(app.name)：讀不到 profile 清單（需在隱私權設定允許）")
             }
             if profiles.count > 1 {
                 for p in profiles {
